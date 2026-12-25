@@ -1,0 +1,22 @@
+{
+  "name": "content-publisher",
+  "version": "0.2.8",
+  "description": "AI 折腾攻略五平台自动整理与一键分发工具（Typecho / 知乎 / 微信公众号 / 小红书 / X）",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/khiimori1012/content-publisher.git" },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "content-pub": "./bin/content-pub.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "preview": "node bin/content-pub.mjs preview",
+    "doctor": "node bin/content-pub.mjs doctor",
+    "demo": "node bin/content-pub.mjs demo",
+    "install-skill": "node scripts/install-skill.mjs"
+  }
+}

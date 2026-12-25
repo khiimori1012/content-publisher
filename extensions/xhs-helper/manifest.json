@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Content Publisher · 小红书多图伴侣",
+  "version": "0.2.3",
+  "description": "已停用，请改用手机取件。",
+  "permissions": [],
+  "host_permissions": []
+}

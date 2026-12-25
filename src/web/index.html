@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 折腾攻略 · 五平台分发台 v0.2.8</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --text: #1c1917;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1c1917;
+      --primary-hover: #292524;
+      --primary-fg: #ffffff;
+      --blue: #0b66d4;
+      --blue-hover: #0952ab;
+      --blue-bg: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --wechat: #07c160;
+      --wechat-bg: #ecfdf5;
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: 48px;
+    }
+
+    /* 顶部主导航与四枚连接状态胶囊 */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand-title { font-size: 16.5px; font-weight: 700; }
+    .ver-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+    .draft-slug {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .draft-select {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      outline: none;
+    }
+    .save-hint { font-size: 12px; color: var(--text-muted); }
+
+    .conn-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: opacity 0.15s;
+    }
+    .pill:hover { opacity: 0.88; }
+    .pill-ok { background: var(--ok-bg); color: var(--ok); border-color: #bbf7d0; }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); border-color: #fde68a; }
+    .pill-err { background: var(--err-bg); color: var(--err); border-color: #fecaca; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+    /* 顶部首次配置与硬阻断横幅 */
+    .banner {
+      margin: 14px 24px 0;
+      padding: 13px 18px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .banner.show { display: flex; }
+    .banner-warn { background: var(--warn-bg); color: #92400e; border: 1px solid #fcd34d; }
+    .banner-err { background: var(--err-bg); color: #991b1b; border: 1px solid #fca5a5; }
+    .banner-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .banner code {
+      font-family: var(--font-mono);
+      background: rgba(0, 0, 0, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    /* 主工作区两栏布局 */
+    .workspace {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      padding: 18px 24px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1024px) { .workspace { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .card + .card { margin-top: 14px; }
+    .card-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 14.5px; font-weight: 700; }
+
+    .badge {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-err { background: var(--err-bg); color: var(--err); }
+    .badge-blue { background: var(--blue-bg); color: var(--blue); }
+    .badge-wechat { background: var(--wechat-bg); color: #047857; border: 1px solid #a7f3d0; }
+    .badge-neutral { background: var(--surface-subtle); color: var(--text-muted); }
+
+    /* 脱敏列表 */
+    .mask-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .mask-table th {
+      text-align: left;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 6px 6px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .mask-table td {
+      padding: 7px 6px;
+      border-bottom: 1px dashed var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .mask-orig { color: var(--err); background: #fff1f2; padding: 1px 5px; border-radius: 4px; }
+    .mask-rep { color: var(--ok); background: #f0fdf4; padding: 1px 5px; border-radius: 4px; }
+
+    .custom-mask-row { display: flex; gap: 6px; margin-top: 10px; }
+    .input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+    }
+    .input:focus { border-color: var(--blue); }
+
+    .confirm-box {
+      margin-top: 12px;
+      padding: 10px 11px;
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .confirm-box input { margin-top: 3px; width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+
+    /* 推送控制区 */
+    .plat-check-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .plat-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .plat-row.plat-row-wechat {
+      border-color: #a7f3d0;
+      background: #f8fffb;
+    }
+    .plat-row-left { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+    .plat-row-left input[type="checkbox"] { margin-top: 3px; flex-shrink: 0; }
+    .plat-row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .plat-via { font-size: 11px; color: var(--text-muted); }
+    .plat-err-detail { font-size: 11.5px; color: var(--err); margin-top: 3px; line-height: 1.4; display: none; }
+    .plat-err-detail.show { display: block; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-subtle); }
+    .btn:disabled { opacity: 0.52; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled { background: #cbd5e1; border-color: #cbd5e1; color: #64748b; opacity: 1; }
+    .btn-block { width: 100%; padding: 10px 14px; font-size: 13.5px; }
+    .btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-blue:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn-danger { background: var(--err); color: #fff; border-color: var(--err); }
+    .btn-danger:hover:not(:disabled) { background: #991b1b; border-color: #991b1b; }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-outline.active-mode { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn-outline.active-mode:hover:not(:disabled) { background: var(--primary-hover); color: var(--primary-fg); }
+
+    .select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    .select:focus { border-color: var(--blue); }
+
+    /* v0.2.0 新增：视觉风格与 Flow 生图控制条（彻底移除旧黑底终端切换按钮） */
+    .visual-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #faf9f5;
+      border: 1px solid #e7e5e0;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .vt-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+    .vt-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* v0.2.0 新增：开源白描去 AI 味 6 维二审诊断条 */
+    .deai-bar {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+    }
+    .deai-bar.has-warn {
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+    .deai-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .deai-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .deai-list {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(180, 83, 9, 0.28);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .deai-list.open { display: flex; }
+    .deai-item {
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .deai-item-suggest {
+      color: var(--text-muted);
+      text-align: right;
+      max-width: 44%;
+      flex-shrink: 0;
+    }
+    .hit-word {
+      color: var(--err);
+      background: #fff1f2;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    /* v0.2.3：Flow 重绘报错与琥珀色已中止提示条 */
+    .flow-err-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--err-bg);
+      border: 1px solid #fca5a5;
+      color: var(--err);
+      font-size: 12.5px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .flow-err-bar.show { display: flex; }
+    .flow-err-bar.is-warn {
+      background: var(--warn-bg);
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    /* 旧草稿 Typecho 兼容提示蓝条（B2）与空正文占位（B4） */
+    .legacy-compat-bar {
+      display: none;
+      margin-bottom: 12px;
+      padding: 9px 13px;
+      border-radius: 9px;
+      background: var(--blue-bg);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .legacy-compat-bar.show { display: block; }
+    .md-empty-placeholder {
+      padding: 40px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+    .title-soft-warn {
+      display: none;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .title-soft-warn.show { display: block; }
+
+    /* 平台分栏 Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .tab-btn:hover { background: var(--surface-subtle); color: var(--text); }
+    .tab-btn.active { background: var(--primary); color: var(--primary-fg); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* 小红书真机预览 + 5 套浅色画布降级样式（彻底告别黑底） */
+    .xhs-grid {
+      display: grid;
+      grid-template-columns: 336px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .xhs-grid { grid-template-columns: 1fr; } }
+
+    .phone-mock {
+      border: 1px solid #d6d3d1;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.06);
+    }
+    .slide-stage {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: #faf7f0;
+      overflow: hidden;
+    }
+    .slide-canvas {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.2s;
+    }
+    .slide-canvas.has-image {
+      padding: 0;
+      background: #f8f7f4;
+    }
+    .slide-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 5 套浅色题材视觉风格（HTML 降级预览与后端渲染一脉相承） */
+    .style-lifestyle-editorial { background: linear-gradient(180deg, #faf7f0 0%, #f3eadb 58%, #e2c7a2 100%); color: #1c1917; }
+    .style-hardware-blueprint {
+      background: linear-gradient(180deg, #f4f8fc 0%, #e8f1fa 100%);
+      background-image: linear-gradient(rgba(11, 102, 212, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(11, 102, 212, 0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #0f172a;
+    }
+    .style-apple-minimal { background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%); color: #111827; }
+    .style-studio-illustration { background: linear-gradient(180deg, #fdfaf5 0%, #f5efe6 100%); color: #1c1917; }
+    .style-tech-swiss-grid {
+      background: linear-gradient(180deg, #f7f7f4 0%, #eceee8 100%);
+      background-image: linear-gradient(rgba(15, 118, 110, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 118, 110, 0.05) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: #1c1917;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 20px rgba(28, 25, 23, 0.07);
+      font-size: 12px;
+    }
+    .hl-mark {
+      background: #fef08a;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+    .photo-hint {
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 11.5px;
+      border: 1px dashed rgba(28, 25, 23, 0.2);
+      background: rgba(255, 255, 255, 0.56);
+      color: #57534e;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      z-index: 6;
+      text-align: center;
+      padding: 20px;
+    }
+    .loading-overlay.show { display: flex; }
+
+    .slide-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: #fafafa;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      gap: 6px;
+    }
+    .slide-nav .btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #slideCounter {
+      text-align: center;
+      min-width: 0;
+    }
+
+    .editor-field { margin-bottom: 13px; }
+    .editor-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text-muted);
+    }
+    .textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.62;
+      resize: vertical;
+      outline: none;
+      color: var(--text);
+      background: #fff;
+    }
+    .textarea:focus { border-color: var(--blue); }
+
+    /* X (Twitter) 预览卡片（浅色通透容器） */
+    .x-card {
+      max-width: 720px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      background: #fff;
+    }
+    .x-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 10px; }
+    .x-author { display: flex; align-items: center; gap: 10px; }
+    .x-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: #0b66d4; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px;
+    }
+    .x-verified {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #1d9bf0; color: #fff; font-size: 10px; font-weight: 800;
+    }
+    .x-images-stage {
+      position: relative;
+      margin-top: 10px;
+      border-radius: 12px;
+    }
+    .x-images-stage.is-loading {
+      min-height: 150px;
+    }
+    .x-images-stage .loading-overlay {
+      border-radius: 12px;
+    }
+    .x-images-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .x-images-grid.single-img {
+      grid-template-columns: 1fr;
+    }
+    @media (max-width: 640px) { .x-images-grid { grid-template-columns: 1fr; } }
+    .x-img-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      aspect-ratio: 16 / 9;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    .x-img-wrap.selected { border-color: var(--blue); }
+    .x-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .x-thread-stats { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+    .x-reply-box {
+      max-width: 720px;
+      margin-top: 12px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: var(--blue-bg);
+      border: 1px dashed #93c5fd;
+      font-size: 13px;
+    }
+
+    /* v0.2.6：X Articles 紧凑主页卡片框模拟预览（封面 5:2 宽幅比例，与 X 线上 aspect-5/2 一致）与快捷操作条 */
+    .x-article-card-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .x-article-cover-stage {
+      position: relative;
+      aspect-ratio: 5 / 2;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .x-article-cover-box {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 14px;
+    }
+    .x-article-cover-box.has-img {
+      padding: 0;
+    }
+    .x-article-cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .x-article-card-meta {
+      padding: 13px 16px 12px;
+      background: #fff;
+    }
+    .x-article-card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.38;
+      margin-bottom: 6px;
+    }
+    .x-article-card-digest {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .x-article-card-placeholder {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px dashed #fcd34d;
+      color: #92400e;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .x-article-card-foot {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--surface-subtle);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .x-article-tip-bar {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--blue-bg);
+      border: 1px solid #bfdbfe;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .x-article-tip-text {
+      font-size: 12.5px;
+      color: #1e3a8a;
+      line-height: 1.5;
+    }
+    .x-article-tip-text code {
+      font-family: var(--font-mono);
+      background: rgba(11, 102, 212, 0.1);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11.5px;
+    }
+    .x-article-tip-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 长文 Markdown 预览 */
+    .md-preview {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 26px;
+      background: #fff;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .md-preview h1 { font-size: 20px; margin-bottom: 12px; }
+    .md-preview h2 { font-size: 16px; margin: 18px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+    .md-preview h3 { font-size: 14.5px; margin: 14px 0 6px; }
+    .md-preview p { font-size: 13.5px; margin-bottom: 10px; color: #292524; }
+    .md-preview ul { padding-left: 20px; margin-bottom: 10px; font-size: 13.5px; }
+    .md-preview code {
+      font-family: var(--font-mono);
+      background: var(--surface-subtle);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .md-preview pre {
+      background: #f4f6f9;
+      color: #1f2937;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+    .md-preview pre code { background: transparent; padding: 0; color: inherit; }
+    .md-preview img {
+      max-width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 10px 0;
+      display: block;
+    }
+
+    /* v0.2.5：微信公众号手机排版预览与配置弹窗 */
+    .wx-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    .wx-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .wx-stage {
+      background: #eef1f5;
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+    }
+    .wx-phone {
+      width: 430px;
+      max-width: 100%;
+      background: #ffffff;
+      border: 1px solid #dbe2ea;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+    .wx-cover-card {
+      margin: 14px 16px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fafbfc;
+    }
+    .wx-cover-img {
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #f8fafc 0%, #e0ecff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 12px;
+      color: #1e3a8a;
+      font-weight: 700;
+      font-size: 13px;
+      border-bottom: 1px solid #e2e8f0;
+      overflow: hidden;
+    }
+    .wx-cover-img.has-img {
+      padding: 0;
+      background: #f8fafc;
+    }
+    .wx-cover-img.missing-cover {
+      background: #fef2f2;
+      color: var(--err);
+      border-bottom-color: #fecaca;
+    }
+    .wx-cover-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .wx-cover-meta {
+      padding: 10px 12px;
+    }
+    .wx-article {
+      padding: 6px 18px 22px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+    .wx-phone { width:375px; flex:none; max-width:none; }
+    .wx-stage { overflow-x:auto; justify-content:safe center; }
+    .wx-settings { display:flex; flex-wrap:wrap; align-items:end; gap:8px 14px; margin:0 0 12px; }
+    .wx-settings label { display:grid; gap:3px; font-size:12px; color:#51534e; }
+    .wx-settings select { max-width:100%; padding:5px 8px; font-size:13px; }
+    .wx-panel { margin:10px 0; padding:10px 12px; border:1px solid #d7d7d0; border-radius:7px; background:#fff; }
+    .wx-panel summary { cursor:pointer; font-size:13px; font-weight:650; }
+    .wx-panel[open] summary { margin-bottom:10px; }
+    #wxAudit[data-tone=ok] { background:#f0f8f2; color:#28583a; }
+    #wxAudit[data-tone=warn] { background:#fff7e8; color:#845213; }
+    #wxAudit[data-tone=error] { background:#fff1ec; color:#922e22; }
+    #wxAuditList { display:grid; gap:6px; }
+    #wxAuditList button { width:100%; text-align:left; background:#ffffffcc; color:inherit; border:1px solid currentColor; border-radius:5px; padding:8px; cursor:pointer; }
+    .wx-crops { display:grid; grid-template-columns:1.6fr 1fr; gap:7px; align-items:start; padding:8px; }
+    .wx-crops figure { min-width:0; margin:0; }
+    .wx-crops figcaption { font-size:11px; color:#61655f; margin-top:4px; }
+    .wx-crops .wx-cover-img { aspect-ratio:2.35/1; border:0; border-radius:3px; background:#eef1ef; }
+    .wx-crops .wx-square { aspect-ratio:1; }
+    .wx-crops .missing-cover { background:#fff2ec; border:1px solid #bc6356; }
+    #wxComposeFeedback { font-size:12px; color:#765019; }
+    .wx-audit-focus { outline:2px solid #a87018; outline-offset:2px; }
+    @media (prefers-reduced-motion:no-preference) { .wx-audit-focus { animation:wx-audit-pulse 1.3s ease-out; } }
+    @keyframes wx-audit-pulse { from { outline-width:4px; } to { outline-width:1px; } }
+    .wx-ip-alert-box {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: #92400e;
+    }
+    .wx-ip-alert-box.show { display: block; }
+    .modal-field { margin-top: 10px; }
+    .modal-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 72px 24px;
+      max-width: 540px;
+      margin: 40px auto;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+    }
+    .empty-state.show { display: block; }
+
+    /* 引导弹窗（Google Flow + Wechatsync / MultiPost） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      max-width: 520px;
+      width: 100%;
+      padding: 20px 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.16);
+    }
+    .cmd-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+    .cmd-box code {
+      min-width: 0;
+      flex: 1;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
+    .cmd-box .btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .step-item {
+      padding: 11px 13px;
+      background: var(--surface-subtle);
+      border-radius: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .step-item code {
+      font-family: var(--font-mono);
+      background: rgba(0, 0, 0, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .inline-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+    .inline-msg.show { display: block; }
+    .inline-msg.ok { background: var(--ok-bg); color: var(--ok); }
+    .inline-msg.err { background: var(--err-bg); color: var(--err); }
+    .inline-msg.warn { background: var(--warn-bg); color: var(--warn); }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">AI 折腾攻略 · 五平台分发台</span>
+      <span class="ver-tag">v0.2.8</span>
+      <span class="draft-slug" id="slugLabel">加载中…</span>
+      <select class="draft-select" id="draftSelect" style="display:none;" aria-label="切换草稿"></select>
+      <span class="save-hint" id="saveHint"></span>
+    </div>
+    <div class="conn-pills">
+      <button class="pill pill-warn" id="pillFlow" type="button">
+        <span class="dot"></span>
+        <span id="pillFlowText">正在检测 Google Flow…</span>
+      </button>
+      <button class="pill pill-warn" id="pillWechat" type="button">
+        <span class="dot"></span>
+        <span id="pillWechatText">正在检测 Wechatsync…</span>
+      </button>
+      <button class="pill pill-warn" id="pillWechatMp" type="button">
+        <span class="dot"></span>
+        <span id="pillWechatMpText">正在检测公众号…</span>
+      </button>
+      <button class="pill pill-warn" id="pillXhsHelper" type="button">
+        <span class="dot"></span>
+        <span id="pillXhsHelperText">手机取件 · 自动填表已停用</span>
+      </button>
+      <button class="pill pill-warn" id="pillMulti" type="button">
+        <span class="dot"></span>
+        <span id="pillMultiText">正在检测 MultiPost (X)…</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 顶部首次配置或硬阻断横幅 -->
+  <div class="banner banner-warn" id="setupBanner">
+    <div id="setupBannerText">
+      <strong>首次使用需花 1 分钟连一下浏览器插件（无需自己找配置文件）：</strong>
+      检测到本地插件尚未完成连接配置。
+    </div>
+    <div class="banner-actions">
+      <button class="btn btn-sm btn-outline" id="openGuideBannerBtn" type="button">一键配置引导</button>
+    </div>
+  </div>
+
+  <div class="banner banner-err" id="riskBanner">
+    <div id="riskBannerText"></div>
+  </div>
+
+  <!-- 空状态 -->
+  <div class="empty-state" id="emptyState">
+    <h2 style="font-size:18px;margin-bottom:8px;">当前还没有待分发的攻略草稿</h2>
+    <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:16px;">
+      在 Orca 任意对话里对 AI 说一句：<br/>
+      <strong>“把刚才这几轮折腾的对话整理成五平台攻略”</strong><br/>
+      脚本会自动提取会话、完成隐私脱敏并生成五平台适配白描图文（含微信公众号手机排版）与贴题配图在这里展示。
+    </p>
+    <div style="font-family:var(--font-mono);font-size:12px;background:var(--surface-subtle);padding:10px;border-radius:8px;">
+      命令行也可直接运行：content-pub list
+    </div>
+  </div>
+
+  <!-- 主工作区 -->
+  <main class="workspace" id="mainWorkspace" style="display:none;">
+    <!-- 左栏：脱敏把关 + 四平台一键推草稿 -->
+    <aside>
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">第一步：隐私脱敏核查</span>
+          <span class="badge badge-ok" id="maskBadge">已自动替换 0 处</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+          以下本机敏感信息已在全部五平台稿件、Flow 生图提示词与配图中自动抹除（绝不外泄真 IP/私密路径/公众号密钥）：
+        </p>
+        <table class="mask-table">
+          <thead>
+            <tr><th>原敏感词（打码）</th><th>替换为公开词</th><th>次数</th></tr>
+          </thead>
+          <tbody id="maskTbody"></tbody>
+        </table>
+
+        <div class="custom-mask-row">
+          <input class="input" id="extraSecret" placeholder="补充要抹掉的词（如某个暗号）" />
+          <button class="btn btn-sm btn-outline" id="addMaskBtn" type="button">全局替换</button>
+        </div>
+
+        <label class="confirm-box">
+          <input type="checkbox" id="maskConfirmChk" />
+          <span><strong>我已核对上方脱敏清单</strong>，确认文稿、提示词与配图无私人 IP、密钥或账号残留。</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">第二步：推入各平台草稿箱</span>
+          <span class="badge badge-neutral">强制只存草稿</span>
+        </div>
+
+        <div class="plat-check-list">
+          <div class="plat-row">
+            <div class="plat-row-left">
+              <input type="checkbox" checked id="chkTypecho" />
+              <div>
+                <div><strong>Typecho 个人博客</strong></div>
+                <div class="plat-via" id="typechoPlatVia">经 Wechatsync CLI · blog-typecho.md（1 图最细）</div>
+                <div class="plat-err-detail" id="errTypecho"></div>
+              </div>
+            </div>
+            <div class="plat-row-right">
+              <span class="badge badge-neutral" id="stTypecho">待推送</span>
+              <button class="btn btn-sm btn-outline" id="retryTypechoBtn" style="display:none;" type="button">重试</button>
+            </div>
+          </div>
+
+          <div class="plat-row">
+            <div class="plat-row-left">
+              <input type="checkbox" checked id="chkZhihu" />
+              <div>
+                <div><strong>知乎专栏文章</strong></div>
+                <div class="plat-via" id="zhihuPlatVia">经 Wechatsync CLI · blog-zhihu.md（带图复盘）</div>
+                <div class="plat-err-detail" id="errZhihu"></div>
+              </div>
+            </div>
+            <div class="plat-row-right">
+              <span class="badge badge-neutral" id="stZhihu">待推送</span>
+              <button class="btn btn-sm btn-outline" id="retryZhihuBtn" style="display:none;" type="button">重试</button>
+            </div>
+          </div>
+
+          <div class="plat-row plat-row-wechat" id="wxMpRow">
+            <div class="plat-row-left">
+              <input type="checkbox" checked id="chkWechatMp" />
+              <div>
+                <div><strong id="wxMpRowTitle">微信公众号「示例账号」</strong></div>
+                <div class="plat-via" id="wxMpPlatVia">官方直连草稿箱 · 复用知乎图文自动排版</div>
+                <div class="plat-err-detail" id="errWechatMp"></div>
+                <div id="wxMpInlineActions" style="display:none;margin-top:6px;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-sm btn-outline" id="copyWxIpInlineBtn" style="display:none;" type="button">复制 IP 加白名单</button>
+                  <button class="btn btn-sm btn-outline" id="openWxModalInlineBtn" style="display:none;" type="button">配置公众号密钥</button>
+                </div>
+              </div>
+            </div>
+            <div class="plat-row-right">
+              <span class="badge badge-neutral" id="stWechatMp">待推送</span>
+              <button class="btn btn-sm btn-outline" id="retryWechatMpBtn" style="display:none;" type="button">重试</button>
+            </div>
+          </div>
+
+          <div class="plat-row">
+            <div class="plat-row-left">
+              <input type="checkbox" checked id="chkXhs" />
+              <div>
+                <div><strong>小红书（常规多图图文）</strong></div>
+                <div class="plat-via" id="xhsPlatVia">推送到手机私密取件页</div>
+                <button id="mobilePushBtn" class="btn btn-sm btn-outline" type="button" disabled>推送到手机私密取件页</button>
+                <div id="mobileResult" style="overflow-wrap:anywhere;text-align:center"></div><div class="plat-err-detail" id="errXhs"></div>
+                <button class="btn btn-sm btn-outline" id="openXhsGuideInlineBtn" style="display:none;margin-top:6px;" type="button">仅手机手动发布</button>
+              </div>
+            </div>
+            <div class="plat-row-right">
+              <span class="badge badge-neutral" id="stXhs">待推送</span>
+              <button class="btn btn-sm btn-outline" id="retryXhsBtn" style="display:none;" type="button">重试</button>
+            </div>
+          </div>
+
+          <div class="plat-row">
+            <div class="plat-row-left">
+              <input type="checkbox" checked id="chkX" />
+              <div>
+                <div><strong>X / Twitter（X Articles / 推文）</strong></div>
+                <div class="plat-via" id="xPlatVia">经 MultiPost (普通推文) · 附一楼引流链接</div>
+                <div class="plat-err-detail" id="errX"></div>
+              </div>
+            </div>
+            <div class="plat-row-right">
+              <span class="badge badge-neutral" id="stX">待推送</span>
+              <button class="btn btn-sm btn-outline" id="retryXBtn" style="display:none;" type="button">重试</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" id="pushAllBtn" disabled type="button">
+          请先勾选上方「脱敏核对确认」
+        </button>
+        <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;text-align:center;">
+          推送后各平台均停在<strong>草稿箱 / 待点发布页</strong>，由你肉眼扫最后一眼点发布。
+        </p>
+      </div>
+    </aside>
+
+    <!-- 右栏：视觉风格工作台 + 6 维白描去 AI 味二审 + 三端预览 -->
+    <section class="card">
+      <!-- 题材视觉风格与 Flow (nano3 · Nano Banana 3) 生图/中止控制条 -->
+      <div class="visual-toolbar">
+        <div class="vt-left">
+          <span><strong>视觉风格方案</strong>（5 套独立骨架，禁用黑色监狱风）：</span>
+          <select class="select" id="visualStyleSelect" aria-label="视觉风格方案">
+            <option value="tech-swiss-grid">瑞士工程数据海报风（冷白网格 · 无需桌面摆拍）</option>
+            <option value="lifestyle-editorial">暖调生活摄影杂志风（Kinfolk · 适合生活/情感排障）</option>
+            <option value="hardware-blueprint">工程蓝图 + 实拍微距风（冷蓝坐标双线框 · 适合硬件拆机/DIY）</option>
+            <option value="apple-minimal">苹果极简留白对比风（1px 细灰线无阴影 · 适合桌面整理/效率工具）</option>
+            <option value="studio-illustration">创意工作室插画风（暖纸本双线框 · 适合多 Agent/一人公司）</option>
+          </select>
+        </div>
+        <div class="vt-right">
+          <button class="btn btn-blue" id="regenOneBtn" type="button">用 Flow (nano3) 重绘本页底图</button>
+          <button class="btn" id="regenAllBtn" type="button">重绘整套底图（独立 Flow 项目 · nano3）</button>
+          <button class="btn btn-danger" id="cancelFlowBtn" type="button" style="display:none;">✕ 中止重绘</button>
+        </div>
+      </div>
+
+      <!-- 开源白描去 AI 味二审诊断条（含第二代 AI 味与标题劝退词软提醒） -->
+      <div class="deai-bar" id="deaiBar">
+        <div class="deai-hd">
+          <div class="deai-summary" id="deaiSummary">
+            <strong>开源白描去 AI 味二审（含第二代 AI 腔检测）：</strong>
+            <span class="badge badge-ok">0 处装真诚</span>
+            <span class="badge badge-ok">0 处冒号壳</span>
+            <span class="badge badge-ok">0 处第二代AI腔</span>
+            <span class="badge badge-ok">小红书 0 / 1000 字</span>
+          </div>
+          <button class="btn btn-sm" id="toggleDeaiBtn" style="display:none;" type="button">展开/收起诊断明细</button>
+        </div>
+        <div class="deai-list" id="deaiList"></div>
+      </div>
+
+      <!-- Flow 重绘中止/失败反馈与单页重试条 -->
+      <div class="flow-err-bar" id="flowErrBar">
+        <span id="flowErrText"></span>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="btn btn-sm" id="retryFlowSlideBtn" type="button">单独重试本页</button>
+          <button class="btn btn-sm" id="closeFlowErrBtn" type="button">关闭</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tabBtnXhs" data-tab="xhs" type="button">小红书 · 精简多图版</button>
+        <button class="tab-btn" id="tabBtnX" data-tab="x" type="button">X (Twitter) · 卡片长文版</button>
+        <button class="tab-btn" id="tabBtnZhihu" data-tab="zhihu" type="button">知乎专栏 · 带图深度复盘</button>
+        <button class="tab-btn" id="tabBtnTypecho" data-tab="typecho" type="button">Typecho 博客 · 1 图最细版</button>
+        <button class="tab-btn" id="tabBtnWechatMp" data-tab="wechat-mp" type="button">微信公众号 · 手机排版预览</button>
+      </div>
+
+      <!-- Tab 1: 小红书预览 -->
+      <div class="tab-pane active" id="pane-xhs">
+        <div class="xhs-grid">
+          <div class="phone-mock">
+            <div class="slide-stage">
+              <div class="loading-overlay" id="xhsLoadingOverlay">
+                <div id="xhsLoadingTitle">正在调用 Google Flow (Nano Banana 3 · nano3)…</div>
+                <div id="xhsLoadingSub" style="font-size:11.5px;font-weight:500;color:#475569;">独立项目 · 预计 25 秒</div>
+                <button class="btn btn-danger btn-sm" id="xhsCancelFlowBtn" type="button" style="margin-top:6px;">✕ 中止重绘</button>
+              </div>
+              <div class="slide-canvas style-tech-swiss-grid" id="xhsSlideBox"></div>
+            </div>
+            <div class="slide-nav">
+              <button class="btn btn-sm btn-outline" id="prevSlideBtn" type="button">上一张</button>
+              <span id="slideCounter" style="font-weight:600;">第 1 / 1 张</span>
+              <button class="btn btn-sm btn-outline" id="nextSlideBtn" type="button">下一张</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="editor-field">
+              <div class="editor-label">
+                <span>小红书短标题（严格限制 ≤ 20 字）</span>
+                <span id="xhsTitleCount" style="color:var(--ok);">0 / 20 字</span>
+              </div>
+              <input class="input" style="width:100%;font-size:14px;font-weight:600;" id="xhsTitleInput" />
+              <div class="title-soft-warn" id="xhsTitleWarnHint"></div>
+            </div>
+
+            <div class="editor-field">
+              <div class="editor-label">
+                <span>白描正文（实时触发去 AI 味二审与 1000 字防截断提醒）</span>
+                <span id="xhsBodyCount" style="color:var(--ok);">0 / 1000 字</span>
+              </div>
+              <textarea class="textarea" rows="13" id="xhsBodyInput"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: X / Twitter 预览（支持 X Articles 长文卡片 / 普通长推 / ≤280 字推文串三模式） -->
+      <div class="tab-pane" id="pane-x">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+          <div style="font-size:13px;color:var(--text-muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            X 合规检查：
+            <span class="badge badge-ok" id="xLinkBadge">主推文 0 外链（防时间线降权）</span>
+            <span class="badge badge-ok" id="xImgCountBadge">配 1 张横版主图</span>
+            <span class="badge badge-warn" id="xThreeImgWarnBadge" style="display:none;">⚠️ 3 张横图左侧易被裁切为竖槽，建议改单张 16:9 主图或 2×2 四图</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" id="xModeArticleBtn" type="button">X Articles 长文卡片（推荐）</button>
+            <button class="btn btn-sm btn-outline active-mode" id="xModeLongBtn" type="button">普通长推</button>
+            <button class="btn btn-sm btn-outline" id="xModeShortBtn" type="button">≤280 字推文串</button>
+          </div>
+        </div>
+
+        <!-- X Articles 长文卡片工作区（XA-1 ~ XA-3） -->
+        <div id="xArticleSection" style="display:none;">
+          <div class="legacy-compat-bar" id="xArticlePrefillBanner">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span>已按当前草稿标题与正文平滑预填 X Articles，<strong>保存后生效</strong>（原普通推文正文完整保留未覆盖）。</span>
+              <button class="btn btn-sm btn-blue" id="saveXArticlePrefillBtn" type="button">立即保存生效</button>
+            </div>
+          </div>
+
+          <div class="x-card">
+            <div class="x-header">
+              <div class="x-author">
+                <div class="x-avatar" id="xArticleAvatar">C</div>
+                <div>
+                  <div style="font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:5px;">
+                    <span id="xArticleAuthorName">Creator Studio</span> <span class="x-verified">✓</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-muted);" id="xArticleAuthorHandle">@demo_creator · X Articles 主页卡片预览</div>
+                </div>
+              </div>
+              <span class="badge badge-blue">X Articles 长文卡片</span>
+            </div>
+
+            <div class="x-article-card-box" id="xArticleCardPreview">
+              <div class="x-article-cover-stage" id="xArticleCoverStage">
+                <div class="loading-overlay" id="xArticleLoadingOverlay">
+                  <div id="xArticleLoadingTitle">正在调用 Google Flow (Nano Banana 3 · nano3)…</div>
+                  <div id="xArticleLoadingSub" style="font-size:11.5px;font-weight:500;color:#475569;">独立项目 · 预计 25 秒</div>
+                  <button class="btn btn-danger btn-sm" id="xArticleCancelFlowBtn" type="button" style="margin-top:6px;">✕ 中止重绘</button>
+                </div>
+                <div class="x-article-cover-box" id="xArticleCoverBox"></div>
+              </div>
+              <div class="x-article-card-meta">
+                <div class="x-article-card-placeholder" id="xArticleEmptyPlaceholder" style="display:none;">请先填写 X Articles 标题与正文</div>
+                <div id="xArticleMetaFilled">
+                  <div class="x-article-card-title" id="xArticlePreviewTitle"></div>
+                  <div class="x-article-card-digest" id="xArticlePreviewDigest"></div>
+                </div>
+                <div class="x-article-card-foot">
+                  <span>X Articles · 封面 5:2（1500×600，中间 80% 安全区不裁切）</span>
+                  <span id="xArticleCoverNameLabel" style="font-family:var(--font-mono);"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="x-article-tip-bar">
+              <div class="x-article-tip-text">
+                <strong>ℹ 推送说明：</strong>推送后将经 MultiPost（<code>ARTICLE_XARTICLE</code>）自动打开 <code>x.com/compose/articles</code> 并填好标题和排版正文（<strong>绝不自动点发布</strong>）；顶部 <strong>5:2（1500×600）</strong>封面图（核心主体与文字居中落在中间 80% 安全区不裁切）请在编辑器里点选上传一次。
+              </div>
+              <div class="x-article-tip-actions">
+                <button class="btn btn-sm btn-outline" id="copyXCoverPathBtn" type="button">复制封面图本机路径</button>
+                <button class="btn btn-sm btn-outline" id="copyXArticleHtmlBtn" type="button">复制富文本正文（备用粘贴）</button>
+              </div>
+            </div>
+
+            <div class="editor-field" style="margin-top:14px;">
+              <div class="editor-label">
+                <span>X Articles 标题（建议结果反差开头，避开高配参数劝退）</span>
+                <span id="xArticleTitleCount" style="color:var(--text-muted);">0 字</span>
+              </div>
+              <input class="input" style="width:100%;font-size:14px;font-weight:600;" id="xArticleTitleInput" placeholder="输入 X Articles 短标题" />
+              <div class="title-soft-warn" id="xArticleTitleWarnHint"></div>
+            </div>
+
+            <div class="editor-field" style="margin-bottom:0;">
+              <div class="editor-label">
+                <span>X Articles 正文（Markdown，推送时自动转排版富文本）</span>
+                <span id="xArticleBodyCount" style="color:var(--text-muted);">0 字</span>
+              </div>
+              <textarea class="textarea" rows="12" id="xArticleBodyInput" placeholder="输入结构化 Markdown 正文（支持 ## 小标题、**加粗**、列表、代码块、> 引用）"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 普通长推 / ≤280 字推文串工作区（XA-4 · 与 v0.2.3 100% 兼容） -->
+        <div id="xTweetSection">
+          <div class="x-card">
+            <div class="x-header">
+              <div class="x-author">
+                <div class="x-avatar" id="xAvatar">C</div>
+                <div>
+                  <div style="font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:5px;">
+                    <span id="xAuthorName">Creator Studio</span> <span class="x-verified">✓</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-muted);" id="xAuthorHandle">@demo_creator · 主时间线原创帖预览</div>
+                </div>
+              </div>
+              <span class="badge badge-neutral" id="xModeLabel">X Premium 长推文</span>
+            </div>
+
+            <textarea class="textarea" rows="10" id="xBodyInput"></textarea>
+            <div class="x-thread-stats" id="xThreadStats"></div>
+
+            <div class="x-images-stage" id="xImagesStage">
+              <div class="loading-overlay" id="xLoadingOverlay">
+                <div id="xLoadingTitle">正在调用 Google Flow (Nano Banana 3 · nano3)…</div>
+                <div id="xLoadingSub" style="font-size:11.5px;font-weight:500;color:#475569;">独立项目 · 预计 25 秒</div>
+                <button class="btn btn-danger btn-sm" id="xCancelFlowBtn" type="button" style="margin-top:6px;">✕ 中止重绘</button>
+              </div>
+              <div class="x-images-grid" id="xImagesGrid"></div>
+            </div>
+          </div>
+
+          <div class="x-reply-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+              <strong>💬 评论区一楼引流文案（主推文发出后贴在一楼，避免主帖带外链被降权）</strong>
+              <button class="btn btn-sm btn-outline" id="copyFirstReplyBtn" type="button">一键复制一楼文案</button>
+            </div>
+            <textarea class="textarea" rows="2" id="xReplyInput" style="font-family:var(--font-mono);font-size:12.5px;color:#1e3a8a;background:#fff;"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 知乎专栏 · 带图深度复盘（blog-zhihu.md） -->
+      <div class="tab-pane" id="pane-zhihu">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-muted);">
+            <span id="zhihuMetaInfo">源文件：<code>blog-zhihu.md</code></span>
+            <span class="badge badge-blue" id="zhihuImgBadge">知乎配图 0 张</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" id="copyZhihuMdBtn" type="button">复制知乎 Markdown</button>
+            <button class="btn btn-sm btn-outline" id="toggleZhihuEditBtn" type="button">编辑 Markdown 原文</button>
+          </div>
+        </div>
+        <div class="md-preview" id="zhihuPreviewBox"></div>
+        <textarea class="textarea" rows="20" id="zhihuRawInput" style="display:none;font-family:var(--font-mono);font-size:12.5px;"></textarea>
+      </div>
+
+      <!-- Tab 4: Typecho 博客 · 1 图最细版（blog-typecho.md，兼容无独立文件的旧草稿） -->
+      <div class="tab-pane" id="pane-typecho">
+        <div class="legacy-compat-bar" id="typechoLegacyBanner">
+          当前沿用知乎长文，修改并保存后将自动拆出独立 <code>blog-typecho.md</code>（绝不破坏原知乎长文）。
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-muted);">
+            <span id="typechoMetaInfo">源文件：<code>blog-typecho.md</code></span>
+            <span class="badge badge-ok" id="typechoImgBadge">博客配图 1 张 ✓</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-outline" id="copyTypechoMdBtn" type="button">一键复制博客 Markdown</button>
+            <button class="btn btn-sm btn-outline" id="toggleTypechoEditBtn" type="button">编辑 Markdown 原文</button>
+          </div>
+        </div>
+        <div class="md-preview" id="typechoPreviewBox"></div>
+        <textarea class="textarea" rows="20" id="typechoRawInput" style="display:none;font-family:var(--font-mono);font-size:12.5px;"></textarea>
+      </div>
+
+      <!-- Tab 5: 微信公众号 · 手机排版预览（复用 blog-zhihu.md，严格覆盖 WM-1 ~ WM-6） -->
+      <div class="tab-pane" id="pane-wechat-mp">
+        <div class="wx-toolbar">
+          <div class="wx-toolbar-group">
+            <span class="badge badge-ok" id="wxTitleBadge">标题 0 / 64 字</span>
+            <span class="badge badge-wechat" id="wxCoverBadge">封面：自动识别中…</span>
+            <span class="badge badge-neutral" id="wxInlineImgBadge">正文插图 0 张（推送自动转微信图床）</span>
+          </div>
+          <div class="wx-toolbar-group">
+            <select class="select" id="wxCoverSelect" aria-label="选择公众号封面图" style="padding:5px 8px;font-size:12px;">
+              <option value="">封面图加载中…</option>
+            </select>
+            <button class="btn btn-sm btn-outline" id="goZhihuEditBtn" type="button">去知乎改原文</button>
+            <button class="btn btn-sm btn-outline" id="copyWxHtmlBtn" type="button">复制公众号排版 HTML</button>
+          </div>
+        </div>
+
+        <div class="wx-settings">
+          <label>手机宽度<select class="select" id="wxWidth"><option value="375">375px</option><option value="390">390px</option></select></label>
+          <label>阅读字号<select class="select" id="wxScale"><option value="1">100%</option><option value="1.2">120%</option></select></label>
+          <label>首屏<select class="select" id="wxLead"><option value="clean">无首屏清爽版</option><option value="editorial-card">有首屏杂志刊头</option></select></label>
+          <label>文末名片<select class="select" id="wxAuthor"><option value="true">开</option><option value="false">关</option></select></label>
+          <label>品牌主色<select class="select" id="wxAccent"><option value="#a87018">沉稳赭金</option><option value="#2f6b57">书刊墨绿</option><option value="#3b6388">静谧蓝灰</option><option value="#a14335">砖红书刊</option></select></label>
+        </div>
+        <details class="wx-panel" id="wxComposer"><summary>合成双构图封面母图</summary>
+          <div class="wx-settings">
+            <label>文章头图<select class="select" id="wxTop"></select></label>
+            <label>朋友圈方图<select class="select" id="wxBottom"></select></label>
+            <label>下图铺放<select class="select" id="wxBottomFit"><option value="auto">自动保留画面</option><option value="contain">完整显示</option><option value="cover">裁切铺满</option></select></label>
+            <button type="button" class="btn btn-sm btn-outline" id="wxCompose">合成双构图封面</button>
+            <button type="button" class="btn btn-sm btn-outline" id="wxRevert" hidden>恢复普通单图</button>
+          </div><output id="wxComposeFeedback" aria-live="polite"></output>
+        </details>
+        <details class="wx-panel" id="wxAudit"><summary id="wxAuditSummary" aria-live="polite">正在检查手机排版…</summary><p style="font-size:12px;margin-bottom:8px;">阅读提醒可按需修改；排版错误会拦住推送。</p><div id="wxAuditList"></div></details>
+        <div class="wx-stage">
+          <div class="wx-phone">
+            <div class="wx-cover-card" id="wxCoverBox">
+              <div class="wx-crops">
+                <figure><div class="wx-cover-img" id="wxCoverImgBox"></div><figcaption>文章头图 2.35:1</figcaption></figure>
+                <figure><div class="wx-cover-img wx-square" id="wxSquareImgBox"></div><figcaption>朋友圈/转发 1:1</figcaption></figure>
+              </div>
+              <div class="wx-cover-meta">
+                <div style="font-weight:700;font-size:14.5px;color:#111827;" id="wxPreviewTitle">加载中…</div>
+                <div style="font-size:12px;color:#64748b;margin-top:4px;line-height:1.5;" id="wxPreviewAuthorDigest">作者：示例账号</div>
+              </div>
+            </div>
+            <article class="wx-article" id="wxPreviewArticle"></article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Google Flow (Nano Banana 3 · nano3) 登录说明弹窗（绝不代点 Google 登录，只给 1 行复制命令） -->
+  <div class="modal-backdrop" id="flowModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:16px;">Google Flow (Nano Banana 3 · nano3) 连接说明</h3>
+        <button class="btn btn-sm btn-outline" id="closeFlowModalBtn" type="button">关闭</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);">
+        为保证封面与内页画质，工具默认调用本机 <code>gflow</code> 命令行使用 <strong>Nano Banana 3 (<code>nano3</code>)</strong> 生成实景/插画底图（严禁降级低画质档），并自动为每篇草稿新建独立项目（不碰已有旧项目）。若尚未登录，请在终端跑一次：
+      </p>
+      <div class="cmd-box">
+        <code id="flowLoginCmdText">gflow auth login --browser chrome</code>
+        <button class="btn btn-sm btn-outline" id="copyFlowCmdBtn" type="button">复制命令</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);">
+        登录完成后点击下方重检即可自动拉取积分余额并解锁 Flow 一键生图；未登录期间所有配图会自动优雅降级为当前所选题材的纯浅色信息图画布（绝不回退黑色监狱风）。
+      </p>
+      <div class="inline-msg" id="flowModalFeedback"></div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-primary" id="recheckFlowBtn" type="button">重新检测 Flow 状态</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wechatsync / MultiPost 浏览器插件 1 分钟连接引导弹窗 -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:16px;" id="guideTitle">浏览器插件 1 分钟连接引导</h3>
+        <button class="btn btn-sm btn-outline" id="closeGuideBtn" type="button">关闭</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);" id="guideDesc">
+        无需去终端翻隐藏配置文件，按下面 3 步点完自动保存生效：
+      </p>
+      <div id="guideSteps"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;align-items:center;" id="tokenInputRow">
+        <input class="input" id="wsTokenInput" type="password" autocomplete="off" placeholder="直接把复制的 Wechatsync Token 粘贴到这里" />
+        <button class="btn btn-sm btn-primary" id="saveTokenBtn" type="button">保存并立即重检</button>
+      </div>
+      <div style="margin-top:14px;display:none;gap:8px;align-items:center;" id="multipostTrustRow">
+        <button class="btn btn-sm btn-primary" id="requestTrustBtn" type="button">一键请求 MultiPost 信任 127.0.0.1</button>
+        <button class="btn btn-sm btn-outline" id="recheckMultiBtn" type="button">重新检测连接</button>
+      </div>
+      <div class="inline-msg" id="guideFeedback"></div>
+    </div>
+  </div>
+
+  <!-- 微信公众号官方直连配置与 40164 IP 白名单弹窗 -->
+  <div class="modal-backdrop" id="wechatMpModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:16px;" id="wxMpModalTitle">微信公众号「示例账号」官方直连配置</h3>
+        <button class="btn btn-sm btn-outline" id="closeWxMpModalBtn" type="button">关闭</button>
+      </div>
+
+      <div class="wx-ip-alert-box" id="wxMpModalIpBox">
+        <strong>当前出口 IP 不在公众号白名单（错误码 40164）：</strong>
+        <div class="cmd-box">
+          <code id="wxMpDetectedIpText"></code>
+          <button class="btn btn-sm btn-blue" id="copyWxMpIpModalBtn" type="button">一键复制 IP</button>
+        </div>
+        <div>
+          请打开 <code>mp.weixin.qq.com</code> → <strong>设置与开发 → 基本配置 → IP白名单</strong>，粘入上方地址并保存，然后点下方「重新检测连接」。
+        </div>
+      </div>
+
+      <p style="font-size:12.5px;color:var(--text-muted);" id="wxMpConfigSummary">
+        使用官方稳定凭证仅写入公众号草稿箱，绝不调用群发或直接发布接口。密钥仅保存在本机 <code>.env</code>（严格 <code>0600</code> 权限，绝不明文回显）。
+      </p>
+
+      <div class="modal-field">
+        <label for="wxMpNameInput">公众号名称（默认作者，不超过 8 字）</label>
+        <input class="input" style="width:100%;" id="wxMpNameInput" placeholder="如：示例账号" />
+      </div>
+      <div class="modal-field">
+        <label for="wxMpAppIdInput">AppID（不修改可留空）</label>
+        <input class="input" style="width:100%;" id="wxMpAppIdInput" autocomplete="off" placeholder="请输入公众号 AppID（如 wx...）" />
+      </div>
+      <div class="modal-field">
+        <label for="wxMpSecretInput">AppSecret（本机 0600 保存，留空则保留现有密钥）</label>
+        <input class="input" style="width:100%;" id="wxMpSecretInput" type="password" autocomplete="off" placeholder="输入新密钥才会覆盖（页面绝不回显明文）" />
+      </div>
+
+      <div class="inline-msg" id="wxMpModalFeedback"></div>
+
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" id="recheckWxMpBtn" type="button">重新检测连接</button>
+        <button class="btn btn-blue" id="saveWxMpConfigBtn" type="button">保存（0600权限）并重检</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
